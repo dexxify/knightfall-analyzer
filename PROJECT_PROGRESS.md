@@ -6,6 +6,21 @@ Specs: the original "master build prompt" and its addendum (self-contained app, 
 
 Read this file first in a new session. Then `README.md` (user view) and `docs/ARCHITECTURE.md`.
 
+## Resume here (2026-12-06)
+
+- Installed app on this PC: v0.1.2 (answer length switch, vicious Toxic Best Friend).
+- On `main`, NOT installed yet: Qwen3-TTS engine (`src/main/tts/qwen3-runtime.ts`, `qwen3.ts`,
+  pinned file list `qwen3-files.json`), delivery tags (`splitDelivery`/`stripDelivery` in
+  `src/shared/coach.ts`, rules in `AI_SYSTEM_PROMPT.md`), erase-chat buttons. Tests: 96 pass.
+- **Qwen3-TTS has never run.** Its model download was stopped at 2.2 GB of ~4.3 GB in
+  `%APPDATA%/Knightfall Analyzer/models/tts/qwen3-voicedesign/`. Resume it (curl `-C -`, same
+  file list as `qwen3-files.json`, then copy `int4/talker_decode.onnx.data` to
+  `int4/talker_prefill.onnx.data`), then run `npx tsx scripts/qwen3-try.mts <that dir> <out dir>`
+  to hear a scream, a whisper and a calm line and see whether it is faster than real time.
+- Do not install a build with the Qwen3 engine while that folder is half downloaded: Settings
+  would show "Repair" and start a second download into the same files.
+- LM Studio speed fix: the user's model must load with context 16384, GPU max, parallel 1.
+
 ## Where things stand
 
 The app runs and the core workflow works end to end on Windows. Verified by driving the real
