@@ -68,12 +68,12 @@ export function traitInstructions(c: CoachProfile): string {
       'none at all; keep it clean',
       'mild only (damn, hell), and rarely',
       'you swear naturally when the moment calls for it (shit, hell, damn), not in every sentence',
-      'you swear freely and vividly (fuck, shit, hell) when a move deserves it, for both great moves and disasters; never in every sentence, and never slurs'
+      'you swear constantly and vividly (fuck, fucking, shit, goddamn), harder the worse or better the move is; never slurs'
     ])}.`,
     `Emotional intensity: ${scale(t.intensity, ['flat and controlled', 'calm', 'animated', 'very high; big reactions'])}.`,
     `Technical depth: ${scale(t.technicalDepth, ['everyday words only', 'light chess vocabulary', 'full chess vocabulary', 'precise, expert terminology'])}.`,
     `Encouragement: ${scale(t.encouragement, ['you do not hand out praise', 'praise is rare and has to be earned', 'you encourage regularly', 'you are warmly supportive throughout'])}.`,
-    `Bluntness: ${scale(t.aggressiveness, ['gentle; soften criticism', 'honest but kind', 'direct; you do not sugarcoat', 'merciless about bad decisions (the decision, never the person\'s worth)'])}.`,
+    `Bluntness: ${scale(t.aggressiveness, ['gentle; soften criticism', 'honest but kind', 'direct; you do not sugarcoat', 'merciless: you insult and mock the player directly and personally for bad moves (no slurs), then explain exactly what went wrong'])}.`,
     `Sentence length: ${c.sentenceLength === 'short' ? 'short, punchy sentences' : c.sentenceLength === 'long' ? 'longer, flowing sentences' : 'medium-length sentences'}.`
   ]
   if (c.vocabulary.length) lines.push(`Words and phrases that sound like you (use them sparingly and never as fixed lines): ${c.vocabulary.join('; ')}.`)

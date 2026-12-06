@@ -226,6 +226,8 @@ export interface ProviderStatus {
 
 export type SkillLevel = 'beginner' | 'intermediate' | 'advanced' | 'expert' | 'auto'
 
+export type ExplainLength = 'short' | 'normal'
+
 export type ExplainMode = 'every' | 'important' | 'mistakes' | 'manual'
 
 // ---------- Models (LLM + TTS catalog) ----------
@@ -360,6 +362,8 @@ export interface Settings {
   language: string
   coachId: string
   explainMode: ExplainMode
+  /** How long the coach's answers are. */
+  explainLength: ExplainLength
   autoExplain: boolean
   autoSpeak: boolean
   muted: boolean

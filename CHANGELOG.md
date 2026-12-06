@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2 — 2026-12-06
+
+- New: answer length setting, Short (one or two sentences, the default) or Normal (up to four),
+  in the coach panel and in Settings → AI Coach. Changing it re-explains the current move.
+- Changed: The Toxic Best Friend is now vicious: constant swearing, screaming, personal insults
+  about how you play (no slurs), and still the exact chess reason every time.
+
 ## 0.1.1 — 2026-12-06
 
 - Fix: LM Studio and other OpenAI-compatible servers returned "empty answer" with reasoning

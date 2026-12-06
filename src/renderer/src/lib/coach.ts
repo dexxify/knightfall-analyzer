@@ -177,7 +177,7 @@ function onPositionChange(): void {
   const s = useApp.getState().settings
   const g = useGame.getState()
   if (!s || !g.loaded) return
-  const key = `${g.loaded.record.id}|${positionKey(g)}|${s.coachId}|${g.review?.createdAt ?? ''}`
+  const key = `${g.loaded.record.id}|${positionKey(g)}|${s.coachId}|${s.explainLength}|${g.review?.createdAt ?? ''}`
   const moved = key !== lastAutoKey
   if (moved) {
     lastAutoKey = key
@@ -207,7 +207,7 @@ export function startCoachController(): void {
     if (s.loaded !== prev.loaded || s.cursor !== prev.cursor || s.variation !== prev.variation || s.review !== prev.review || s.analysisVersion !== prev.analysisVersion) onPositionChange()
   })
   useApp.subscribe((s, prev) => {
-    if (s.settings?.coachId !== prev.settings?.coachId || s.settings?.autoExplain !== prev.settings?.autoExplain || s.settings?.explainMode !== prev.settings?.explainMode) onPositionChange()
+    if (s.settings?.coachId !== prev.settings?.coachId || s.settings?.autoExplain !== prev.settings?.autoExplain || s.settings?.explainMode !== prev.settings?.explainMode || s.settings?.explainLength !== prev.settings?.explainLength) onPositionChange()
     if (s.settings?.muted && !prev.settings?.muted) speech.stop()
   })
   useCoach.subscribe((s, prev) => {

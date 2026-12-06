@@ -1,7 +1,7 @@
 import type { ChatMessage, ProviderConfig, ProviderStatus, Settings } from '@shared/types'
 import type { ExplainRequest, ExplainResult } from '@shared/api'
 import { composeSystemPrompt, type CoachProfile } from '@shared/coach'
-import { AUTO_EXPLAIN_REQUEST, buildCoachContext, renderContextMessage, unverifiedMoves } from '@shared/context'
+import { buildCoachContext, explainRequest, LENGTH_MAX_TOKENS, renderContextMessage, unverifiedMoves } from '@shared/context'
 import { AnthropicCompatibleProvider, OllamaProvider, OpenAiCompatibleProvider, ProviderError, type ChatProvider } from './providers'
 import { BuiltinProvider } from './builtin'
 
@@ -71,8 +71,9 @@ export class CoachService {
     const s = this.deps.settings()
     const coach = this.deps.coach(req.coachId)
     if (!coach) throw new ProviderError('The selected coach no longer exists. Choose another coach.')
-    const cfg = s.provider
-    const modelKey = `${cfg.kind}:${cfg.model}`
+    const length = s.explainLength ?? 'short'
+    const cfg = { ...s.provider, maxTokens: Math.min(s.provider.maxTokens, LENGTH_MAX_TOKENS[length]) }
+    const modelKey = `${cfg.kind}:${cfg.model}:${length}`
     const isAuto = !req.question
 
     if (isAuto && !req.regenerate && req.gameId !== null) {
@@ -82,7 +83,7 @@ export class CoachService {
 
     const ctx = buildCoachContext({ ...req.context, language: coach.language || s.language, skillLevel: s.skillLevel })
     const system = this.systemPromptFor(coach)
-    const request = req.question?.trim() ? `The player asks: ${req.question.trim()}` : AUTO_EXPLAIN_REQUEST
+    const request = explainRequest(length, req.question)
     const userMessage = renderContextMessage(ctx, request)
 
     // Earlier turns give continuity; they are trimmed to fit the model's context window.

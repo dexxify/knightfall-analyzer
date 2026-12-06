@@ -257,7 +257,7 @@ describe('coaches', () => {
       expect(p).not.toContain('Everything below the line is sent to the model')
     }
     expect(mentor).toContain('Profanity: none at all')
-    expect(toxic).toContain('you swear freely and vividly')
+    expect(toxic).toContain('you swear constantly and vividly')
     expect(toxic).toContain('Toxic Best Friend')
     expect(mentor).not.toBe(toxic)
   })
@@ -372,7 +372,7 @@ describe('coach service', () => {
     const s = svc('You allowed Qxf7#. Better was g6.')
     const tokens: string[] = []
     const r = await s.explain({ requestId: 'a', gameId: 1, coachId: 'mentor', positionKey: 'ply:6', context: input(5) }, (t) => tokens.push(t))
-    expect(r).toMatchObject({ cached: false, unverified: [], model: 'builtin:fake' })
+    expect(r).toMatchObject({ cached: false, unverified: [], model: 'builtin:fake:short' })
     expect(tokens.join('')).toBe(r.text)
     expect(seen[0].role).toBe('system')
     expect(seen[0].content).toContain('The Mentor')

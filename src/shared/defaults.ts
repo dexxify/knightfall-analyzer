@@ -40,6 +40,7 @@ export function defaultSettings(cpuCores: number, ramGb: number): Settings {
     language: 'English',
     coachId: 'mentor',
     explainMode: 'every',
+    explainLength: 'short',
     autoExplain: true,
     autoSpeak: true,
     muted: false,

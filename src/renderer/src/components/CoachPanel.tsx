@@ -217,6 +217,16 @@ export function CoachPanel(): ReactNode {
           onChange={(v) => void update(v === 'manual' ? { autoExplain: false } : { autoExplain: true, explainMode: v })}
           options={MODES}
         />
+        <Select
+          label="Answer length"
+          className="!h-7 !w-[88px] text-[12.5px]"
+          value={s.explainLength}
+          onChange={(v) => void update({ explainLength: v })}
+          options={[
+            { value: 'short', label: 'Short' },
+            { value: 'normal', label: 'Normal' }
+          ]}
+        />
         <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-ink-2">
           <input type="checkbox" checked={s.autoSpeak} onChange={(e) => void update({ autoSpeak: e.target.checked })} className="accent-[var(--accent)]" />
           Speak

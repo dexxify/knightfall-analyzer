@@ -256,6 +256,16 @@ function Ai(): ReactNode {
         <Row label="Language">
           <input className="field" value={s.language} onChange={(e) => void update({ language: e.target.value })} />
         </Row>
+        <Row label="Answer length" hint="Short: one or two sentences. Normal: up to four.">
+          <Select
+            value={s.explainLength}
+            onChange={(v) => void update({ explainLength: v })}
+            options={[
+              { value: 'short', label: 'Short' },
+              { value: 'normal', label: 'Normal' }
+            ]}
+          />
+        </Row>
         <Toggle label="Explain moves automatically" hint="When you select a move, the coach explains it without being asked." checked={s.autoExplain} onChange={(v) => void update({ autoExplain: v })} />
         <Row label="Which moves to explain">
           <Select

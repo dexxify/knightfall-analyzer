@@ -198,8 +198,26 @@ export function renderContextMessage(ctx: CoachContext, request: string): string
   return `POSITION CONTEXT (verified by the chess rules engine and Stockfish):\n\`\`\`json\n${JSON.stringify(ctx, null, 1)}\n\`\`\`\n\n${request}`
 }
 
-export const AUTO_EXPLAIN_REQUEST =
-  'Explain this move to the player now, in your own voice. At most four sentences in a single paragraph, written to be heard. Do not recite numbers from the context; say what they mean. Use only the facts in the position context.'
+import type { ExplainLength } from './types'
+
+const LENGTH_RULE: Record<ExplainLength, string> = {
+  short: 'LENGTH: one or two short sentences, under 35 words in total. Say only the single most important thing.',
+  normal: 'LENGTH: at most four sentences in one paragraph.'
+}
+
+/** Answer budget per length. Short answers also get a smaller limit so a chatty model cannot overrun. */
+export const LENGTH_MAX_TOKENS: Record<ExplainLength, number> = { short: 110, normal: 260 }
+
+export function explainRequest(length: ExplainLength, question?: string): string {
+  const ask = question?.trim()
+    ? `The player asks: ${question.trim()}`
+    : 'Explain this move to the player now, in your own voice, written to be heard. Do not recite numbers from the context; say what they mean. Use only the facts in the position context.'
+  return `${ask}
+${LENGTH_RULE[length]}`
+}
+
+/** @deprecated kept for tests; use explainRequest. */
+export const AUTO_EXPLAIN_REQUEST = explainRequest('normal')
 
 /** Every SAN-looking token in a text; used to check the model did not invent moves. */
 export function extractSanTokens(text: string): string[] {
