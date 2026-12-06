@@ -314,8 +314,15 @@ export class Database {
     ).map((r) => ({ coachId: r.coach_id, positionKey: r.position_key, role: r.role, content: r.content, createdAt: r.created_at }))
   }
 
+  /** Erase a game's coach conversation, including saved move explanations. */
   clearMessages(gameId: number): void {
     this.db.prepare('DELETE FROM messages WHERE game_id = ?').run(gameId)
+    this.db.prepare('DELETE FROM explanations WHERE game_id = ?').run(gameId)
+  }
+
+  /** Erase every coach conversation in every game. */
+  clearAllMessages(): void {
+    this.db.exec('DELETE FROM messages; DELETE FROM explanations;')
   }
 
   getExplanation(gameId: number, coachId: string, positionKey: string, model: string): string | null {

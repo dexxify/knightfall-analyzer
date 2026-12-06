@@ -9,7 +9,7 @@ import { recommendLlm, LLM_CATALOG } from '../src/main/ai/catalog'
 import { normalize, parseCoachJson, traitsFromDescription } from '../src/main/coaches'
 import { encodeWav } from '../src/main/tts/engine'
 import { buildCoachContext, extractSanTokens, unverifiedMoves, type ContextInput } from '@shared/context'
-import { composeSystemPrompt, SentenceStream, shouldAutoExplain, speakMove, textForSpeech, traitInstructions, type CoachProfile } from '@shared/coach'
+import { composeSystemPrompt, splitDelivery, stripDelivery, SentenceStream, shouldAutoExplain, speakMove, textForSpeech, traitInstructions, type CoachProfile } from '@shared/coach'
 import { defaultSettings, PROVIDER_DEFAULTS } from '@shared/defaults'
 import { buildReview } from '@shared/classify'
 import { parseGame } from '@shared/pgn'
@@ -324,6 +324,15 @@ describe('speech text', () => {
     out.push(...s.flush())
     expect(out).toEqual(['You were +1.5 ahead after 12. Nf3 and then it fell apart!', 'Why? Because the knight left.'])
   })
+  it('reads delivery tags and shouted sentences for the voice', () => {
+    expect(splitDelivery('[whispering] The knight is trapped.')).toEqual({ style: 'whispering', text: 'The knight is trapped.' })
+    expect(splitDelivery('[Screaming] YOU HUNG YOUR BISHOP ON F7!')).toEqual({ style: 'screaming', text: 'You hung your bishop on f7!' })
+    expect(splitDelivery('YOU HUNG THE QUEEN WITH NXE5, YOU CLOWN!').style).toBe('screaming')
+    expect(splitDelivery('YOU HUNG THE QUEEN WITH NXE5, YOU CLOWN!').text).toBe('You hung the queen with Nxe5, you clown!')
+    expect(splitDelivery('Calm move, Nf3 develops.')).toEqual({ style: undefined, text: 'Calm move, Nf3 develops.' })
+    expect(stripDelivery('[furious] What was that? [sarcastic] Great job.')).toBe('What was that? Great job.')
+  })
+
   it('encodes WAV audio', () => {
     const wav = encodeWav(new Float32Array([0, 1, -1, 0.5]), 24000)
     const v = new DataView(wav.buffer)

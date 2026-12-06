@@ -195,6 +195,34 @@ export class SentenceStream {
   }
 }
 
+const TAG = /\[([a-z][a-z ,'-]{1,40})\]\s*/gi
+
+/** Remove delivery tags like "[shouting]" from text shown on screen. */
+export function stripDelivery(text: string): string {
+  return text.replace(TAG, '').replace(/ {2,}/g, ' ')
+}
+
+/**
+ * Pull the delivery for one sentence: an explicit "[whispering]"-style tag wins; otherwise a
+ * sentence written mostly in capitals is shouted. Capitals are lowered for synthesis so the
+ * voice does not spell them out.
+ */
+export function splitDelivery(sentence: string): { style?: string; text: string } {
+  let style: string | undefined
+  const m = /\[([a-z][a-z ,'-]{1,40})\]/i.exec(sentence)
+  if (m) style = m[1].toLowerCase()
+  let text = stripDelivery(sentence).trim()
+  const letters = text.replace(/[^A-Za-z]/g, '')
+  const upper = text.replace(/[^A-Z]/g, '')
+  if (letters.length >= 8 && upper.length / letters.length > 0.6) {
+    style ??= 'screaming'
+    text = text.toLowerCase().replace(/(^|[.!?]\s+)([a-z])/g, (_, p: string, c: string) => p + c.toUpperCase())
+    // Keep chess notation readable after lower-casing ("nf3" -> "Nf3").
+    text = text.replace(/\b([kqrbn])(x?[a-h][1-8])/g, (_, p: string, r: string) => p.toUpperCase() + r)
+  }
+  return { style, text }
+}
+
 export function slugify(name: string): string {
   return (
     name

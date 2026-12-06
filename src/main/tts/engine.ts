@@ -8,6 +8,8 @@ export interface SynthRequest {
   speed: number
   coach?: CoachProfile | null
   quality: 'fast' | 'balanced' | 'highest'
+  /** Delivery for this sentence, e.g. "shouting" or "whispering"; engines that cannot act it ignore it. */
+  style?: string
 }
 
 export interface SynthResult {

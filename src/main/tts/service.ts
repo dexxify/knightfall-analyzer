@@ -3,6 +3,8 @@ import type { CoachProfile } from '@shared/coach'
 import { textForSpeech } from '@shared/coach'
 import { encodeWav, TtsError, type SynthRequest, type TtsEngine } from './engine'
 import { KokoroEngine } from './kokoro'
+import { Qwen3Engine } from './qwen3'
+import { splitDelivery } from '@shared/coach'
 import { memoryBudgetGb } from '../system/hardware'
 
 export interface SpeakRequest {
@@ -33,6 +35,7 @@ export class TtsService {
     private readonly saveMeasured: (m: Record<string, number>) => void
   ) {
     this.register(new KokoroEngine())
+    this.register(new Qwen3Engine())
     for (const [k, v] of Object.entries(this.loadMeasured())) this.measured.set(k, v)
   }
 
@@ -89,10 +92,11 @@ export class TtsService {
 
   async speak(req: SpeakRequest): Promise<TtsAudio | null> {
     if (req.generation < this.cancelledBelow) return null
-    const text = textForSpeech(req.text)
+    const { style, text: spoken } = splitDelivery(req.text)
+    const text = textForSpeech(spoken)
     if (!text) return null
     const started = Date.now()
-    const r = await this.engine(req.engine).synthesize({ text, voice: req.voice, speed: req.speed, coach: req.coach, quality: req.quality })
+    const r = await this.engine(req.engine).synthesize({ text, voice: req.voice, speed: req.speed, coach: req.coach, quality: req.quality, style })
     if (req.generation < this.cancelledBelow) return null
     const durationSec = r.samples.length / r.sampleRate
     return { wav: encodeWav(r.samples, r.sampleRate), sampleRate: r.sampleRate, durationSec, generationMs: Date.now() - started }

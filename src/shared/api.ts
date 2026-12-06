@@ -157,6 +157,7 @@ export interface Api {
     systemPrompt(): Promise<{ core: string; isCustom: boolean; composed: string }>
     messages(gameId: number): Promise<StoredMessage[]>
     clearMessages(gameId: number): Promise<void>
+    clearAllMessages(): Promise<void>
   }
   tts: {
     engines(): Promise<TtsEngineInfo[]>

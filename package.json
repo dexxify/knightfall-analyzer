@@ -26,6 +26,7 @@
     "kokoro-js": "^1.2.1",
     "lucide-react": "^1.72.0",
     "node-llama-cpp": "^3.22.3",
+    "onnxruntime-node": "1.21.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.0"

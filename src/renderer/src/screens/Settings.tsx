@@ -323,7 +323,14 @@ function Voice(): ReactNode {
         <Slider label="Volume" min={0} max={1} step={0.05} value={s.volume} onChange={(v) => void update({ volume: v })} format={(v) => `${Math.round(v * 100)}%`} />
         <Slider label="Speech speed" min={0.7} max={1.5} step={0.05} value={s.speechSpeed} onChange={(v) => void update({ speechSpeed: v })} format={(v) => `${v.toFixed(2)}×`} />
       </Section>
-      <Section title="All voices" description="Every voice the selected engine offers. Each built-in coach has a different one; change a coach's voice from the Coaches screen.">
+      <Section
+        title="All voices"
+        description={
+          voices.length
+            ? "Every voice the selected engine offers. Each built-in coach has a different one; change a coach's voice from the Coaches screen."
+            : "This engine designs each coach's voice from the voice description in their profile, so there is no fixed list. Edit a coach's voice description on the Coaches screen to change how they sound."
+        }
+      >
         <div className="grid grid-cols-2 gap-x-6">
           {voices.map((v) => (
             <div key={v.id} className="flex items-center gap-2 border-b border-line py-1.5">
@@ -404,6 +411,19 @@ function Data(): ReactNode {
             Repair installation
           </Button>
           <Button onClick={() => void run('cache', async () => (await api.data.clearAnalysisCache(), 'Analysis cache cleared'))}>Clear analysis cache</Button>
+          <Button
+            onClick={() =>
+              void run('chats', async () => {
+                if (!window.confirm('Erase every coach chat in every game? Your games and their analysis are kept. This cannot be undone.')) return
+                await api.ai.clearAllMessages()
+                const { useCoach } = await import('../lib/coach')
+                useCoach.getState().clear()
+                return 'All coach chats erased'
+              })
+            }
+          >
+            Erase all coach chats
+          </Button>
           <Button
             onClick={() =>
               void run('reset', async () => {

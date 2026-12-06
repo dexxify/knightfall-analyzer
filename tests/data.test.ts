@@ -87,6 +87,18 @@ describe('database', () => {
     expect(db.getExplanation(id, 'rival', 'ply:3', 'builtin:a')).toBeNull()
   })
 
+  it('erases one game chat or all chats, explanations included', () => {
+    const id = db.listGames({ search: 'Ann' })[0].id
+    db.addMessage(id, 'mentor', 'ply:1', { role: 'user', content: 'Hi' })
+    db.saveExplanation(id, 'mentor', 'ply:1', 'm', 'text')
+    db.clearMessages(id)
+    expect(db.getMessages(id)).toHaveLength(0)
+    expect(db.getExplanation(id, 'mentor', 'ply:1', 'm')).toBeNull()
+    db.addMessage(id, 'mentor', 'ply:1', { role: 'user', content: 'Again' })
+    db.clearAllMessages()
+    expect(db.getMessages(id)).toHaveLength(0)
+  })
+
   it('caches engine output and stores settings', () => {
     const a: PositionAnalysis = { fen: 'x', depth: 12, lines: [], bestMove: 'e2e4' }
     db.cacheSet('k', a)

@@ -324,7 +324,14 @@ function buildApi(): Api {
         return { core: settings.customSystemPrompt?.trim() ? settings.customSystemPrompt : corePrompt, isCustom: !!settings.customSystemPrompt?.trim(), composed: coach ? coachService.systemPromptFor(coach) : '' }
       },
       messages: async (gameId) => db.getMessages(gameId),
-      clearMessages: async (gameId) => db.clearMessages(gameId)
+      clearMessages: async (gameId) => {
+        coachService.cancelAll()
+        db.clearMessages(gameId)
+      },
+      clearAllMessages: async () => {
+        coachService.cancelAll()
+        db.clearAllMessages()
+      }
     },
     tts: {
       engines: async () => tts.list(settings.ttsQuality),

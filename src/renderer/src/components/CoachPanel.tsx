@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Pause, Play, RotateCcw, Send, SkipForward, Square, Volume2, VolumeX, RefreshCw, AlertTriangle, Users } from 'lucide-react'
+import { Pause, Play, RotateCcw, Send, SkipForward, Square, Volume2, VolumeX, RefreshCw, AlertTriangle, Users, Trash2 } from 'lucide-react'
 import type { ExplainMode, ProviderStatus } from '@shared/types'
+import { stripDelivery } from '@shared/coach'
 import { api } from '../lib/api'
 import { useApp, useSettings } from '../lib/store'
 import { currentMove, positionKey, useGame } from '../lib/game'
@@ -136,7 +137,7 @@ function Message({ item, current }: { item: ThreadItem; current: boolean }): Rea
           <div className="selectable rounded-md border border-bad/40 bg-bad/10 px-3 py-2 text-[13px]">{item.error}</div>
         ) : (
           <div className="selectable whitespace-pre-wrap leading-relaxed">
-            {item.text}
+            {stripDelivery(item.text)}
             {item.streaming && !item.text && (
               <span className="typing">
                 <span />
@@ -204,6 +205,18 @@ export function CoachPanel(): ReactNode {
           <Select label="Coach" className="!h-7 !border-transparent !bg-transparent !px-0 font-semibold" value={s.coachId} onChange={(v) => void update({ coachId: v })} options={coaches.map((c) => ({ value: c.id, label: c.name }))} />
           <div className="truncate text-[12px] text-ink-3">{coach?.tagline}</div>
         </div>
+        <IconButton
+          label="Erase this game's chat"
+          disabled={items.length === 0 || !game.loaded}
+          onClick={async () => {
+            if (!game.loaded || !window.confirm('Erase the whole coach chat for this game? This cannot be undone.')) return
+            cancelCoach()
+            await api.ai.clearMessages(game.loaded.record.id)
+            useCoach.getState().clear()
+          }}
+        >
+          <Trash2 size={15} />
+        </IconButton>
         <IconButton label="Choose a coach" onClick={() => setView('coaches')}>
           <Users size={16} />
         </IconButton>
