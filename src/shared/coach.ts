@@ -90,8 +90,11 @@ const SKILL_TEXT: Record<SkillLevel, string> = {
 
 /** Strip the documentation header from AI_SYSTEM_PROMPT.md (everything up to the first rule line). */
 export function corePromptBody(markdown: string): string {
-  const idx = markdown.indexOf('\n---\n')
-  return (idx >= 0 ? markdown.slice(idx + 5) : markdown).trim()
+  // Normalise Windows line endings first, or the separator is never found and the
+  // file's documentation header would be sent to the model.
+  const text = markdown.replace(/\r\n?/g, '\n')
+  const idx = text.indexOf('\n---\n')
+  return (idx >= 0 ? text.slice(idx + 5) : text).trim()
 }
 
 export function composeSystemPrompt(core: string, coach: CoachProfile, skill: SkillLevel, language: string): string {

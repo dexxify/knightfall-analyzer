@@ -82,9 +82,12 @@ async function* lines(res: Response): AsyncGenerator<string> {
 export class ThinkFilter {
   private inThink = false
   private pending = ''
+  /** True once any <think> block was seen, so an empty answer can be explained. */
+  sawReasoning = false
 
   push(text: string): string {
     this.pending += text
+    if (this.pending.includes('<think>')) this.sawReasoning = true
     let out = ''
     for (;;) {
       if (this.inThink) {
@@ -159,9 +162,12 @@ export class OpenAiCompatibleProvider implements ChatProvider {
   async chat(messages: ChatMessage[], onToken: (t: string) => void, signal: AbortSignal): Promise<string> {
     const base = trimSlash(this.cfg.baseUrl)
     if (!this.cfg.model) throw new ProviderError(`No model is selected for ${this.label}.`)
-    let res: Response
-    try {
-      res = await fetch(`${base}/chat/completions`, {
+    // Reasoning models (Qwen3.x, DeepSeek-R1, gpt-oss…) otherwise spend the whole answer budget
+    // "thinking" in a separate reasoning field and return no answer at all. A coach explanation
+    // is a few sentences built from engine facts, so thinking is switched off. Servers that do
+    // not know the field are asked again without it.
+    const send = (noThinking: boolean): Promise<Response> =>
+      fetch(`${base}/chat/completions`, {
         method: 'POST',
         headers: this.headers(),
         signal: withTimeout(signal, this.cfg.timeoutMs),
@@ -170,15 +176,25 @@ export class OpenAiCompatibleProvider implements ChatProvider {
           messages,
           temperature: this.cfg.temperature,
           max_tokens: this.cfg.maxTokens,
-          stream: this.cfg.streaming
+          stream: this.cfg.streaming,
+          ...(noThinking ? { reasoning_effort: 'none' } : {})
         })
       })
+    let res: Response
+    try {
+      res = await send(true)
+      if (res.status === 400 || res.status === 422) {
+        const detail = await res.clone().text().catch(() => '')
+        if (/reasoning/i.test(detail)) res = await send(false)
+      }
     } catch (e) {
       throw explainFetchError(e, base, this.label)
     }
     if (!res.ok) throw await httpError(res, this.label)
     const filter = new ThinkFilter()
     let full = ''
+    let reasoningChars = 0
+    let finish = ''
     const emit = (t: string): void => {
       const clean = filter.push(t)
       if (clean) {
@@ -186,20 +202,25 @@ export class OpenAiCompatibleProvider implements ChatProvider {
         onToken(clean)
       }
     }
+    type Choice = { message?: { content?: string | null; reasoning_content?: string; reasoning?: string }; delta?: { content?: string | null; reasoning_content?: string; reasoning?: string }; finish_reason?: string | null }
     if (!this.cfg.streaming) {
-      const data = (await res.json()) as { choices?: { message?: { content?: string } }[] }
-      const text = data.choices?.[0]?.message?.content
-      if (typeof text !== 'string') throw new ProviderError(`${this.label} returned a response without any text.`)
-      emit(text)
+      const data = (await res.json()) as { choices?: Choice[] }
+      const c = data.choices?.[0]
+      reasoningChars = (c?.message?.reasoning_content ?? c?.message?.reasoning ?? '').length
+      finish = c?.finish_reason ?? ''
+      emit(c?.message?.content ?? '')
     } else {
       for await (const line of lines(res)) {
         if (!line.startsWith('data:')) continue
         const payload = line.slice(5).trim()
         if (payload === '[DONE]') break
         try {
-          const j = JSON.parse(payload) as { choices?: { delta?: { content?: string } }[]; error?: { message?: string } }
+          const j = JSON.parse(payload) as { choices?: Choice[]; error?: { message?: string } }
           if (j.error) throw new ProviderError(`${this.label}: ${j.error.message ?? 'stream error'}`)
-          const t = j.choices?.[0]?.delta?.content
+          const c = j.choices?.[0]
+          if (c?.finish_reason) finish = c.finish_reason
+          reasoningChars += (c?.delta?.reasoning_content ?? c?.delta?.reasoning ?? '').length
+          const t = c?.delta?.content
           if (t) emit(t)
         } catch (e) {
           if (e instanceof ProviderError) throw e
@@ -212,7 +233,14 @@ export class OpenAiCompatibleProvider implements ChatProvider {
       full += tail
       onToken(tail)
     }
-    if (!full.trim()) throw new ProviderError(`${this.label} returned an empty answer.`)
+    if (!full.trim()) {
+      if (reasoningChars > 0 || filter.sawReasoning) {
+        throw new ProviderError(
+          `${this.label} spent the whole answer thinking and wrote no reply${finish === 'length' ? ` (it hit the ${this.cfg.maxTokens}-token limit)` : ''}. Turn off thinking for this model in ${this.label}, choose a model without a thinking mode, or raise "Maximum answer length" in Settings → AI Coach.`
+        )
+      }
+      throw new ProviderError(`${this.label} returned an empty answer.`)
+    }
     return full.trim()
   }
 }

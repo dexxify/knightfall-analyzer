@@ -1,7 +1,7 @@
 {
   "name": "knightfall-analyzer",
   "productName": "Knightfall Analyzer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Open-source local chess game review with Stockfish and voiced AI coaches",
   "license": "GPL-3.0-or-later",
   "author": "Knightfall Analyzer contributors",

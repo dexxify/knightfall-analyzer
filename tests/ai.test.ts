@@ -34,6 +34,15 @@ beforeAll(async () => {
       if (url === '/v1/chat/completions') {
         if (lastBody.model === 'missing') return void res.writeHead(404).end(JSON.stringify({ error: { message: 'model not found' } }))
         if (lastBody.model === 'empty') return void res.end('data: {"choices":[{"delta":{}}]}\n\ndata: [DONE]\n\n')
+        if (lastBody.model === 'thinker') {
+          if (lastBody.reasoning_effort === 'none') return void res.end('data: {"choices":[{"delta":{"content":"Quick answer."}}]}\n\ndata: [DONE]\n\n')
+          return void res.end('data: {"choices":[{"delta":{"reasoning_content":"hmm"}}]}\n\ndata: {"choices":[{"delta":{},"finish_reason":"length"}]}\n\ndata: [DONE]\n\n')
+        }
+        if (lastBody.model === 'strict') {
+          if ('reasoning_effort' in lastBody) return void res.writeHead(400).end(JSON.stringify({ error: { message: 'Unrecognized request argument: reasoning_effort' } }))
+          return void res.end(JSON.stringify({ choices: [{ message: { content: 'Strict ok.' } }] }))
+        }
+        if (lastBody.model === 'stubborn') return void res.end(JSON.stringify({ choices: [{ message: { content: '', reasoning_content: 'thinking forever' }, finish_reason: 'length' }] }))
         if (!lastBody.stream) return void res.end(JSON.stringify({ choices: [{ message: { content: 'Whole answer.' } }] }))
         res.write('data: {"choices":[{"delta":{"content":"<think>secret plan"}}]}\n\n')
         res.write('data: {"choices":[{"delta":{"content":"</think>Nf3 is "}}]}\n\n')
@@ -74,6 +83,23 @@ describe('providers', () => {
     expect(text).toBe('Nf3 is fine.')
     expect(tokens.join('')).toBe('Nf3 is fine.')
     expect(lastBody).toMatchObject({ model: 'local-model', stream: true })
+  })
+
+  it('switches reasoning off so thinking models actually answer', async () => {
+    const p = new OpenAiCompatibleProvider(cfg('lmstudio', { model: 'thinker' }), 'LM Studio')
+    expect(await p.chat([{ role: 'user', content: 'x' }], () => undefined, never)).toBe('Quick answer.')
+    expect(lastBody.reasoning_effort).toBe('none')
+  })
+
+  it('retries without the reasoning field when a server rejects it', async () => {
+    const p = new OpenAiCompatibleProvider(cfg('openai', { model: 'strict', streaming: false }), 'server')
+    expect(await p.chat([{ role: 'user', content: 'x' }], () => undefined, never)).toBe('Strict ok.')
+    expect('reasoning_effort' in lastBody).toBe(false)
+  })
+
+  it('explains an answer lost to thinking instead of reporting it as empty', async () => {
+    const p = new OpenAiCompatibleProvider(cfg('lmstudio', { model: 'stubborn', streaming: false }), 'LM Studio')
+    await expect(p.chat([{ role: 'user', content: 'x' }], () => undefined, never)).rejects.toThrow(/spent the whole answer thinking.*token limit/)
   })
 
   it('supports non-streaming responses', async () => {
@@ -234,6 +260,13 @@ describe('coaches', () => {
     expect(toxic).toContain('you swear freely and vividly')
     expect(toxic).toContain('Toxic Best Friend')
     expect(mentor).not.toBe(toxic)
+  })
+
+  it('strips the prompt file header even with Windows line endings', () => {
+    const crlf = core.replace(/\r?\n/g, '\r\n')
+    const p = composeSystemPrompt(crlf, loadCoach('mentor'), 'beginner', 'English')
+    expect(p).not.toContain('Everything below the line is sent to the model')
+    expect(p).toContain('Never calculate lines yourself')
   })
 
   it('turns sliders into instructions', () => {

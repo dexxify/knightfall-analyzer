@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.1 — 2026-12-06
+
+- Fix: LM Studio and other OpenAI-compatible servers returned "empty answer" with reasoning
+  models (Qwen3.x and similar). The app now asks for no thinking (`reasoning_effort: none`),
+  retries without it for servers that reject the field, and explains the problem if a model
+  still spends its whole answer thinking.
+- Fix: on Windows checkouts the coach's core prompt was sent with its documentation header.
+- Fix: the Windows release build, which failed on the test above.
+
 ## 0.1.0 — unreleased
 
 First working version.
